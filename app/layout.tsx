@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { AppShell } from "@/components/chrome";
 import { PwaSetup } from "@/components/pwa";
+import { VersionWatcher } from "@/components/version-watcher";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://fabricfold.in"),
@@ -52,7 +53,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" suppressHydrationWarning>
       <body>
-        <AppShell>{children}</AppShell>
+        <AppShell>
+          {children}
+          <VersionWatcher />
+        </AppShell>
         <PwaSetup vapidPublicKey={process.env.VAPID_PUBLIC_KEY} />
       </body>
     </html>

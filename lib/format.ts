@@ -17,11 +17,18 @@ export function timeAgo(t: Date | number) {
   if (h < 24) return h + "h ago";
   const dd = Math.floor(h / 24);
   if (dd < 30) return dd + "d ago";
-  return new Date(ts).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+  return new Date(ts).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 }
 
+/* timeZone pinned to IST: this is rendered both on the server (SSR, whatever
+   TZ the host process runs in) and again on hydration in the viewer's own
+   browser — for a viewer whose device TZ differs from the server's, a
+   timestamp near midnight falls on a different calendar day in each render,
+   so the two don't match and React throws it away as a hydration error
+   (#418). The whole business is India-only, so IST is always correct here,
+   not just "whichever TZ happened to render it". */
 export const dateStr = (t: Date | number) =>
-  new Date(t).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  new Date(t).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 
 export const initials = (name?: string | null) =>
   (name || "?").split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase();

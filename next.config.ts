@@ -54,7 +54,10 @@ const securityHeaders = [
       "default-src 'self'",
       scriptSrc,
       "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' data: blob: https://*.razorpay.com",
+      // Expense receipts and order intake/damage photos resolve to a signed
+      // Supabase Storage URL (see app/api/receipt) — without this, every
+      // such photo silently fails to load with a CSP violation, not a 404.
+      "img-src 'self' data: blob: https://*.razorpay.com https://*.supabase.co",
       "font-src 'self' data:",
       // Sentry's browser SDK spins up a Web Worker (from a blob: URL) for
       // background stack processing; with no worker-src set, that fell back

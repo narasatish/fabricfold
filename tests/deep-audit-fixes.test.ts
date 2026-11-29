@@ -22,9 +22,11 @@ describe("campus-boundary bypasses closed in API routes", () => {
     const src = read("app/api/import/students/route.ts");
     expect(src).toMatch(/assertSameCollege\(staff, collegeId\)/);
   });
-  it("expense receipts are scoped to the expense's own campus, not open to any staff", () => {
+  it("expense receipts (and order intake/cancel photos sharing this route) are scoped to their own campus, not open to any staff", () => {
     const src = read("app/api/receipt/route.ts");
-    expect(src).toMatch(/assertSameCollege\(staff, expense\.collegeId\)/);
+    expect(src).toMatch(/assertSameCollege\(staff, collegeId\)/);
+    expect(src).toMatch(/collegeId = expense\.collegeId/);
+    expect(src).toMatch(/collegeId = order\.collegeId/);
   });
   it("the company-wide XLSX export scopes computeReport (and its name lookups) to the caller's campus", () => {
     const src = read("app/api/export/xlsx/route.ts");

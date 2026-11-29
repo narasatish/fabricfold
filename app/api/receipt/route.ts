@@ -1,8 +1,11 @@
-/* View an expense receipt: local dev files redirect to /uploads; Supabase keys
-   get a short-lived signed URL. Staff-only, scoped to the expense's own campus —
-   receipt keys are derived from an upload path, not secret, so any staff
-   member guessing/reusing one used to be able to view another campus's
-   receipts. */
+/* View an uploaded staff-only photo: local dev files redirect to /uploads;
+   Supabase keys get a short-lived signed URL. Staff-only, scoped to the
+   owning record's own campus — keys are derived from an upload path, not
+   secret, so any staff member guessing/reusing one used to be able to view
+   another campus's files.
+   Serves two unrelated upload sources that happen to share this bucket/route:
+   expense receipts (Expense.receiptKey) and order intake/cancel photos
+   (Order.intakePhotos / Order.cancelPhotos, see app/api/upload/intake). */
 import { db } from "@/lib/db";
 import { requireStaff, assertSameCollege } from "@/lib/auth";
 
@@ -25,9 +28,23 @@ export async function GET(req: Request) {
      all — exactly the IDOR this route exists to close. Fail closed instead:
      no matching Expense row means no basis to authorize the view. */
   const expense = await db.expense.findFirst({ where: { receiptKey: key }, select: { collegeId: true } });
-  if (!expense) return new Response("not found", { status: 404 });
+  let collegeId: string | null | undefined;
+  if (expense) {
+    collegeId = expense.collegeId;
+  } else {
+    /* Found 2026-11-29: that same fail-closed fix 404'd every order intake/
+       cancel photo too, since they're never Expense rows — they're stored
+       as JSON keys on Order.intakePhotos/cancelPhotos. Same ownership check,
+       different table: find the order that actually holds this key. */
+    const order = await db.order.findFirst({
+      where: { OR: [{ intakePhotos: { array_contains: key } }, { cancelPhotos: { array_contains: key } }] },
+      select: { collegeId: true },
+    });
+    if (!order) return new Response("not found", { status: 404 });
+    collegeId = order.collegeId;
+  }
   try {
-    assertSameCollege(staff, expense.collegeId);
+    assertSameCollege(staff, collegeId);
   } catch {
     return new Response("unauthorized", { status: 401 });
   }

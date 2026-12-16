@@ -793,9 +793,9 @@ describe("two customer-facing reliability fixes", () => {
     const src = read("app/c/wallet/page.tsx");
     expect(src).toMatch(/\(b\.cycles - b\.used\) \/ Math\.max\(1, b\.cycles\)/);
   });
-  it("pay page: an already-paid order redirects instead of showing a live checkout", () => {
+  it("pay page: students are never shown a self-pay checkout — it always redirects to the order", () => {
     const src = read("app/c/pay/[id]/page.tsx");
-    expect(src).toMatch(/if \(order\.paid\) redirect\(`\/c\/orders\/\$\{order\.id\}`\)/);
+    expect(src).toMatch(/redirect\(`\/c\/orders\/\$\{order\.id\}`\)/);
   });
 });
 

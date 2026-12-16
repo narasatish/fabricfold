@@ -37,8 +37,9 @@ describe("enforced server-side, not only in the UI", () => {
       expect(pay.slice(i, i + 900), fn).toMatch(/onlinePaymentAllowed\(/);
     }
   });
-  it("the pay page only offers 'Pay online' when allowed", () => {
-    expect(read("app/c/pay/[id]/page.tsx")).toMatch(/onlinePaymentAllowed\(student\.college\.features, student\.kind\)/);
+  it("students get no self-pay page at all — payment is staff-collected only", () => {
+    expect(read("app/c/pay/[id]/page.tsx")).not.toMatch(/onlinePaymentAllowed\(/);
+    expect(read("app/c/pay/[id]/page.tsx")).toMatch(/redirect\(`\/c\/orders\/\$\{order\.id\}`\)/);
   });
   it("the admin can toggle both flags", () => {
     const admin = read("app/s/admin/_components/AdminClient.tsx");

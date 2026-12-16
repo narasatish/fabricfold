@@ -257,11 +257,12 @@ export default async function OrderDetailPage({ params, searchParams }: { params
           )}
         </div>
 
-        {/* Pay button or paid badge */}
+        {/* Payment is staff-collected only — students are told what's due and
+            where to settle it, never handed a pay-it-yourself button. */}
         {!order.paid && !order.usedCycle && !["draft", "cancelled"].includes(order.status) && (
-          <Link href={`/c/pay/${order.id}`} className="btn mt16">
-            <Svg name="card" size={18} /> Pay {fmt(Number(order.total))}
-          </Link>
+          <div className="pill mt16">
+            <Svg name="card" size={13} /> {fmt(Number(order.total))} due — please pay at the counter
+          </div>
         )}
 
         {order.paid && (

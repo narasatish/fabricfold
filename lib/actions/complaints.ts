@@ -54,6 +54,7 @@ export async function submitComplaint(text: string, orderId?: string | null, pho
   ], stu.collegeId);
   publish([`orders:${stu.collegeId}`], { type: "complaint.message", payload: { complaintId: c.id } });
   void notifyOwner("New complaint", `${stu.name} (${stu.college.name}): "${t.slice(0, 160)}"${orderId ? ` — order #${orderId.slice(-4)}` : ""}`);
+  void pushNotif(stu.id, "We've got your complaint — staff will respond within 24 hours.", "status");
   flushSoon();
   return { ok: true as const, id: c.id };
 }

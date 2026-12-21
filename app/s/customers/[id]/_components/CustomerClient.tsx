@@ -781,11 +781,15 @@ Currently ${current}. Type the code printed on the bag they are being given.
             </div>
             <div className="muted mt4" style={{ fontSize: 12 }}>Issued {dateStr(activeBag.issuedAt)}</div>
             <div className="row gap8 mt12">
-              <button className="btn xs sec" disabled={editBagBusy} onClick={() => doEditBagCode(activeBag.id, activeBag.code)}>{editBagBusy ? "Updating…" : "Change ID"}</button>
+              {staffRole >= 2 && (
+                <button className="btn xs sec" disabled={editBagBusy} onClick={() => doEditBagCode(activeBag.id, activeBag.code)}>{editBagBusy ? "Updating…" : "Change ID"}</button>
+              )}
               <button className="btn xs sec" disabled={reissueBusy} onClick={() => doReissue(activeBag.id, activeBag.code)}>{reissueBusy ? "Reissuing…" : "Lost — reissue"}</button>
-              <button className="btn xs sec" disabled={releaseBusy} style={{ color: "var(--red)" }} onClick={() => doReleaseBag(activeBag.id, activeBag.code)}>
-                {releaseBusy ? "Releasing…" : "Student left"}
-              </button>
+              {staffRole >= 2 && (
+                <button className="btn xs sec" disabled={releaseBusy} style={{ color: "var(--red)" }} onClick={() => doReleaseBag(activeBag.id, activeBag.code)}>
+                  {releaseBusy ? "Releasing…" : "Student left"}
+                </button>
+              )}
             </div>
             <div className="muted mt8" style={{ fontSize: 11.5 }}>
               <strong>Lost — reissue</strong> prints a new bag with the same number: {activeBag.code} is

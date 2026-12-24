@@ -248,6 +248,51 @@ export async function currentBacklog(collegeId?: string | null) {
   return { inProgress, ready, pending: inProgress + ready, openComplaints };
 }
 
+export type ServiceMismatch = {
+  orderId: string;
+  studentId: string;
+  studentName: string;
+  collegeName: string;
+  service: string;
+  plan: string;
+  at: number;
+};
+
+/** Owner safety net (2026-12, after staff kept giving free Wash & Iron to
+    Bronze/Wash-only students): an order that burned a plan cycle
+    (`usedCycle`) for a service the student's CURRENT plan buckets don't
+    include. This can't perfectly reconstruct history — `Subscription.buckets`
+    is the live snapshot, not a per-order record of what was active at the
+    time (no such record exists on Order) — so a student who upgraded since
+    could show a stale false positive. Good enough as an operational "check
+    these" list, not an audit trail; kept to the last 30 days for that reason. */
+export async function serviceMismatches(collegeId?: string | null): Promise<ServiceMismatch[]> {
+  const scope = collegeId ? { collegeId } : {};
+  const since = new Date(Date.now() - 30 * 86_400_000);
+  const orders = await db.order.findMany({
+    where: { ...scope, usedCycle: true, createdAt: { gte: since } },
+    select: {
+      id: true, service: true, createdAt: true,
+      student: { select: { id: true, name: true, college: { select: { name: true } }, subscription: { select: { buckets: true, plan: true } } } },
+    },
+    orderBy: { createdAt: "desc" },
+  });
+  return orders
+    .filter((o) => {
+      const buckets = (o.student.subscription?.buckets as unknown as { service: string }[] | null) ?? [];
+      return !buckets.some((b) => b.service === o.service);
+    })
+    .map((o) => ({
+      orderId: o.id,
+      studentId: o.student.id,
+      studentName: o.student.name,
+      collegeName: o.student.college?.name ?? "—",
+      service: o.service,
+      plan: o.student.subscription?.plan ?? "—",
+      at: o.createdAt.getTime(),
+    }));
+}
+
 /** The actual daily owner email: today + this week + this month + the current
     backlog snapshot, all in one message — so the owner sees today's activity
     and the wider trend without opening the app. */

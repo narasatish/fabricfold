@@ -4,7 +4,7 @@ import { getSession } from "@/lib/auth";
 import { staffCan } from "@/lib/perms";
 import { db } from "@/lib/db";
 import { TopBar } from "@/components/chrome";
-import { parsePeriod, computeReport, flagOutlierStaff, OUTLIER_MULTIPLIER } from "@/lib/report";
+import { parsePeriod, computeReport, flagOutlierStaff, OUTLIER_MULTIPLIER, serviceMismatches } from "@/lib/report";
 import { fmt } from "@/lib/format";
 import { TimeAgo } from "@/components/time-ago";
 import { Svg } from "@/components/icons";
@@ -45,7 +45,7 @@ export default async function StaffReportsPage({ searchParams }: { searchParams:
      into one Promise.all. The two genuinely dependent follow-ups
      (pendingRefundStudents needs `pendingRefunds`; activityLog needs
      `staffList`) stay as their own, much shorter, second wave. */
-  const [r, dayClose, staffList, pendingRefunds, allPayments, perStudent, payAgg, activeSubs, cfgRow] = await Promise.all([
+  const [r, dayClose, staffList, pendingRefunds, allPayments, perStudent, payAgg, activeSubs, cfgRow, mismatches] = await Promise.all([
     computeReport(period, selectedCollegeId),
     db.dayClose.findUnique({ where: { date_collegeId: { date: istDate, collegeId: selectedCollegeId ?? "" } } }),
     db.staff.findMany(selectedCollegeId ? { where: { collegeId: selectedCollegeId } } : undefined),
@@ -84,6 +84,7 @@ export default async function StaffReportsPage({ searchParams }: { searchParams:
     db.order.aggregate({ _sum: { total: true }, where: { usedCycle: false, paid: true, ...(selectedCollegeId ? { collegeId: selectedCollegeId } : {}) } }),
     db.subscription.count({ where: { active: true, ...(selectedCollegeId ? { student: { collegeId: selectedCollegeId } } : {}) } }),
     db.appConfig.findUniqueOrThrow({ where: { id: "main" } }),
+    serviceMismatches(selectedCollegeId),
   ]);
   const byId = (id: string) => staffList.find((x) => x.id === id)?.name || id;
 
@@ -264,6 +265,33 @@ export default async function StaffReportsPage({ searchParams }: { searchParams:
                   </div>
                 );
               })}
+            </div>
+          </>
+        )}
+
+        {/* Service mismatches — a free cycle burned for a service the
+            student's current plan doesn't include (e.g. Wash & Iron given
+            free to a Bronze/Wash-only student). Safety net for the
+            off-plan-service warning staff see on the walk-in order screen,
+            in case it's missed. Last 30 days; see serviceMismatches() for
+            the "current buckets, not historical" caveat. */}
+        {mismatches.length > 0 && (
+          <>
+            <div className="sec-title mt20">Service mismatches — last 30 days</div>
+            <div className="card pad">
+              <div className="muted mb8" style={{ fontSize: "12px" }}>
+                A free plan cycle was used for a service that student&apos;s current plan doesn&apos;t include. Worth a quick check with the counter.
+              </div>
+              {mismatches.map((m) => (
+                <div key={m.orderId} className="kv" style={{ alignItems: "flex-start", background: "var(--amber-soft)", borderRadius: 8, padding: "6px 8px", margin: "-6px -8px 6px" }}>
+                  <span className="k">
+                    {m.studentName} <span className="muted" style={{ fontSize: "11.5px" }}>({m.collegeName} · {m.plan})</span>
+                  </span>
+                  <span className="mono" style={{ textAlign: "right", fontSize: "12.5px" }}>
+                    {m.service}
+                  </span>
+                </div>
+              ))}
             </div>
           </>
         )}

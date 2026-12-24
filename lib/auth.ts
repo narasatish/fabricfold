@@ -119,12 +119,19 @@ export async function requireStudentOrRedirect() {
 export async function requireStaff(minRole = 1) {
   const s = await getSession();
   if (!s || s.mode !== "staff") throw new AuthError("Not signed in");
-  const st = await db.staff.findUnique({ where: { id: s.staffId } });
+  const st = await db.staff.findUnique({ where: { id: s.staffId }, include: { college: true } });
   if (!st) throw new AuthError("Account not found");
   /* Checked on EVERY request, not just at sign-in. Deactivation bumps the
      epoch too, but this is the backstop: a removed staff member must lose
      access mid-session, not whenever their token happens to expire. */
   if (!st.active) throw new AuthError("This staff account has been removed");
+  /* Same instant kill switch as requireStudent() above: a campus-scoped
+     staffer loses access the moment their campus is deactivated, not just
+     new hires/registrations. collegeId: null (Owner/Admin, spans every
+     campus) is exempt — see assertSameCollege's doc comment. */
+  if (st.collegeId && st.college && !st.college.active) {
+    throw new AuthError("This campus is temporarily unavailable — please check with the owner.");
+  }
   if ((s.epoch ?? 0) !== st.sessionEpoch) throw new AuthError("Session ended — please sign in again");
   /* Role is read from the DATABASE, never from the token. A demoted staff
      member holding an old token must not keep Admin rights until it expires. */

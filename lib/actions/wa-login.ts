@@ -134,8 +134,12 @@ export async function checkWhatsAppLogin(code: string) {
      simultaneous polls cannot both mint one. updateMany returns a count, which
      makes losing the race observable rather than silent. */
   if (row.mode === "staff") {
-    const st = await db.staff.findUnique({ where: { id: row.studentId } });
+    const st = await db.staff.findUnique({ where: { id: row.studentId }, include: { college: true } });
     if (!st || !st.active) return { ok: false as const, status: "failed" as const, error: "That staff account no longer exists." };
+    // Same campus kill switch as requireStaff() — see lib/auth.ts.
+    if (st.collegeId && st.college && !st.college.active) {
+      return { ok: false as const, status: "failed" as const, error: "That staff account no longer exists." };
+    }
     const won = await db.waVerify.updateMany({ where: { id: row.id, status: "verified" }, data: { status: "claimed" } });
     if (won.count !== 1) return { ok: false as const, status: "claimed" as const, error: "That sign-in was already used — start again." };
     await createSession({ mode: "staff", staffId: st.id, role: st.role, epoch: st.sessionEpoch });

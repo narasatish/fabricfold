@@ -50,6 +50,16 @@ export function loyaltyBadge(pieces: number) {
   return { name: "New", bg: "#f2e4d8", fg: "#8a5a34" };
 }
 
+/** Plan-tier colors for the "which plan is this student on" badge staff see
+ *  right after scanning their QR at intake — distinct from loyaltyBadge
+ *  above, which is about lifetime pieces, not which plan they're on. */
+export function tierBadge(tier: "bronze" | "silver" | "gold" | null) {
+  if (tier === "gold") return { name: "Gold", bg: "#fdf0cf", fg: "#8a6d12" };
+  if (tier === "silver") return { name: "Silver", bg: "#e8eaed", fg: "#4b5563" };
+  if (tier === "bronze") return { name: "Bronze", bg: "#f3e2d3", fg: "#8a5a34" };
+  return null;
+}
+
 export function upiLink(upiId: string, payeeName: string, amount: number, note: string) {
   return `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(payeeName || "FabricFold")}&am=${encodeURIComponent(Number(amount).toFixed(2))}&cu=INR&tn=${encodeURIComponent(note || "FabricFold")}`;
 }

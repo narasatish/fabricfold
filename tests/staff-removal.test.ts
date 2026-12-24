@@ -61,8 +61,8 @@ describe("access ends immediately, not at token expiry", () => {
 
   it("a removed number cannot even request an OTP", () => {
     const src = read("lib/actions/auth.ts");
-    expect(src).toMatch(/if \(!st \|\| !st\.active\) return \{ ok: false as const, error: "This number is not registered as staff" \}/);
-    expect(src).toMatch(/if \(!st \|\| !st\.active\) return \{ ok: false as const, error: "Not registered as staff" \}/);
+    expect(src).toMatch(/if \(!st \|\| !st\.active \|\| \(st\.collegeId && st\.college && !st\.college\.active\)\) \{\s*\n\s*return \{ ok: false as const, error: "This number is not registered as staff" \};/);
+    expect(src).toMatch(/if \(!st \|\| !st\.active \|\| \(st\.collegeId && st\.college && !st\.college\.active\)\) \{\s*\n\s*return \{ ok: false as const, error: "Not registered as staff" \};/);
   });
 
   it("does not reveal that the number was once staff", () => {

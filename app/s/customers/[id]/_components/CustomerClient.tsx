@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Svg } from "@/components/icons";
 import { Qr } from "@/components/qr";
-import { fmt, dateStr, initials, STATUS_LABEL, loyaltyBadge, upiLink } from "@/lib/format";
+import { fmt, dateStr, initials, STATUS_LABEL, loyaltyBadge, tierBadge, upiLink } from "@/lib/format";
 import { Seg, Sheet, Switch, useToast } from "@/components/chrome";
 import { submitCompensation } from "@/lib/actions/credits";
 import { assignSubscription, upgradeSubscription, cancelSubscription, adjustCycleUsage } from "@/lib/actions/subscription";
@@ -161,6 +161,7 @@ export default function StaffCustomerClient({ student, displayId, staffRole, pla
   const lastBagTier = bagsNewestFirst[0]?.tier ?? null;
   const planTierChanged = bagsNewestFirst.length > 0 && lastBagTier !== currentTier;
   const bagIsFree = (subscribedNow && !hadFreeBag) || planTierChanged;
+  const tierPill = tierBadge(currentTier as "bronze" | "silver" | "gold" | null);
   const [showBag, setShowBag] = useState(false);
   const [bagPrice, setBagPrice] = useState(0);
   const [bagMethod, setBagMethod] = useState<"cash" | "upi">("cash");
@@ -569,6 +570,14 @@ Currently ${current}. Type the code printed on the bag they are being given.
           {/* student-ID QR removed (owner, Sep 2026) — staff search by code/phone */}
         </div>
         <div className="row gap8">
+          {tierPill && (
+            <span
+              className="pill"
+              style={{ background: tierPill.bg, color: tierPill.fg, fontWeight: 700, border: `1.5px solid ${tierPill.fg}` }}
+            >
+              {tierPill.name} plan
+            </span>
+          )}
           <span className="pill" style={{ background: tier.bg, color: tier.fg }}>{tier.name}</span>
           <span className="pill gray">{student.lifetimePieces} pcs lifetime</span>
         </div>
@@ -958,6 +967,19 @@ Currently ${current}. Type the code printed on the bag they are being given.
               >
                 {showAllServices ? "Back to plan services" : "Check other services"}
               </button>
+            )}
+            {/* Owner, 2026-12: staff kept giving Wash & Iron to Bronze
+                (Wash & Fold only) students — the dropdown already restricted
+                to the plan's own service(s), but nothing SHOUTED when "Check
+                other services" was used to step outside that. Spell it out
+                in plain words, not just a filtered list, so this isn't missed. */}
+            {hasRestrictedPlanServices && !planBucketServices.includes(wiService) && (
+              <div
+                className="mt8"
+                style={{ background: "#fdecea", color: "#9a1c1c", border: "1.5px solid #e2a1a1", borderRadius: 8, padding: "8px 10px", fontSize: 13, fontWeight: 700 }}
+              >
+                ⚠ Not included in {tierPill?.name || "this"} plan — charge for it separately, don&apos;t use a free cycle.
+              </div>
             )}
           </div>
           {wiCycleBased ? (

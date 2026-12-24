@@ -257,11 +257,14 @@ export async function requestOtp(phone: string, mode: "customer" | "staff") {
   if (phone.length !== 10) return { ok: false as const, error: "Enter a valid 10-digit mobile number" };
 
   if (mode === "staff") {
-    const st = await db.staff.findUnique({ where: { phone } });
+    const st = await db.staff.findUnique({ where: { phone }, include: { college: true } });
     /* Same wording for "never registered" and "removed" — a rejected sign-in
        screen should not confirm to an ex-employee that their number was once
-       staff, nor to anyone else which numbers are. */
-    if (!st || !st.active) return { ok: false as const, error: "This number is not registered as staff" };
+       staff, nor to anyone else which numbers are. Same for a staffer whose
+       campus is deactivated — see requireStaff()'s matching check. */
+    if (!st || !st.active || (st.collegeId && st.college && !st.college.active)) {
+      return { ok: false as const, error: "This number is not registered as staff" };
+    }
   }
 
   // Cooldown: at most one OTP per 30 seconds per number (blocks SMS-bombing / spam).
@@ -382,8 +385,10 @@ export async function verifyOtp(
   }
 
   if (mode === "staff") {
-    const st = await db.staff.findUnique({ where: { phone } });
-    if (!st || !st.active) return { ok: false as const, error: "Not registered as staff" };
+    const st = await db.staff.findUnique({ where: { phone }, include: { college: true } });
+    if (!st || !st.active || (st.collegeId && st.college && !st.college.active)) {
+      return { ok: false as const, error: "Not registered as staff" };
+    }
     await db.otp.update({ where: { id: otp.id }, data: { usedAt: new Date() } });
     await createSession({ mode: "staff", staffId: st.id, role: st.role, epoch: st.sessionEpoch });
     await recordSignIn("staff", st.id, st.name, "otp");
